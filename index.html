@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GECE OTOBÜSÜ - DELİLİK</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+background:#000;
+color:white;
+overflow:hidden;
+}
+
+.screen{
+width:100vw;
+height:100vh;
+display:none;
+justify-content:center;
+align-items:center;
+flex-direction:column;
+text-align:center;
+padding:20px;
+box-sizing:border-box;
+}
+
+.active{display:flex;}
+
+button{
+padding:12px 18px;
+margin:8px;
+background:#111;
+border:2px solid #333;
+color:white;
+cursor:pointer;
+font-size:16px;
+}
+
+button:hover{background:#300;}
+
+#game{
+background:linear-gradient(rgba(0,0,0,0.85),rgba(0,0,0,0.95));
+transition:0.2s;
+}
+
+#text{
+max-width:650px;
+font-size:20px;
+line-height:1.4;
+min-height:120px;
+transition:0.2s;
+}
+
+#ui{
+position:absolute;
+bottom:20px;
+font-size:14px;
+opacity:0.7;
+}
+
+.glitch{
+animation:glitch 0.1s infinite;
+}
+
+@keyframes glitch{
+0%{transform:translate(2px,0);}
+50%{transform:translate(-2px,0);}
+100%{transform:translate(-2px,0);}
+}
+
+/* DELİLİK EKRANI */
+.madness{
+filter:contrast(1.2) brightness(0.9);
+transform:skewX(1deg) skewY(0.5deg);
+}
+
+.flicker{
+animation:flicker 0.15s infinite;
+}
+
+@keyframes flicker{
+0%{opacity:1;}
+50%{opacity:0.7;}
+100%{opacity:1;}
+}
+
+#dark{
+position:absolute;
+width:100%;
+height:100%;
+background:black;
+display:none;
+justify-content:center;
+align-items:center;
+flex-direction:column;
+z-index:10;
+font-size:20px;
+}
+
+#flash{
+position:absolute;
+width:100%;
+height:100%;
+background:radial-gradient(circle, rgba(255,255,255,0.12), rgba(0,0,0,0.95));
+display:none;
+pointer-events:none;
+}
+</style>
+</head>
+
+<body>
+
+<!-- MENU -->
+<div id="menu" class="screen active">
+<h1>GECE OTOBÜSÜ</h1>
+<p>15 durak. Ama sen yolcu değilsin...</p>
+<button onclick="start()">BAŞLA</button>
+</div>
+
+<!-- GAME -->
+<div id="game" class="screen">
+<div id="text"></div>
+
+<div>
+<button onclick="choice(true)">BİN</button>
+<button onclick="choice(false)">İNDİR</button>
+</div>
+
+<div id="ui">
+Durak: <span id="stop">1</span>/15 | Şüphe: <span id="sus">0</span> | Delilik: <span id="mad">0</span>
+</div>
+</div>
+
+<!-- DARK -->
+<div id="dark">
+<p id="darkText"></p>
+<button onclick="flashOn()">FENERİ AÇ</button>
+</div>
+
+<div id="flash"></div>
+
+<script>
+
+let stop = 1;
+let suspicion = 0;
+let madness = 0;
+
+const menu = document.getElementById("menu");
+const game = document.getElementById("game");
+const text = document.getElementById("text");
+const stopText = document.getElementById("stop");
+const susText = document.getElementById("sus");
+const madText = document.getElementById("mad");
+const dark = document.getElementById("dark");
+const darkText = document.getElementById("darkText");
+const flash = document.getElementById("flash");
+
+function start(){
+menu.classList.remove("active");
+game.classList.add("active");
+scene();
+}
+
+function events(){
+let e=[
+"Bir yolcu sana bakmadan oturdu.",
+"Kapı açılmadı ama biri içeri girdi.",
+"Şoför: 'Burası haritada yok.' dedi.",
+"Camın dışında biri koşuyor.",
+"Boş koltukta nefes sesi var.",
+"Sen konuşmadan bir ses cevap verdi."
+];
+return e[Math.floor(Math.random()*e.length)];
+}
+
+function updateEffects(){
+
+// DELİLİK ARTIYORSA EKRAN BOZULUR
+if(madness > 30){
+game.classList.add("flicker");
+}else{
+game.classList.remove("flicker");
+}
+
+if(madness > 60){
+game.classList.add("madness");
+}else{
+game.classList.remove("madness");
+}
+
+if(madness > 80){
+game.classList.add("glitch");
+}else{
+game.classList.remove("glitch");
+}
+
+}
+
+function scene(){
+
+if(Math.random() < 0.2){
+darkMode();
+return;
+}
+
+text.innerText = "Durak " + stop + ": " + events();
+
+stopText.innerText = stop;
+susText.innerText = suspicion;
+madText.innerText = madness;
+
+updateEffects();
+}
+
+function choice(accept){
+
+let danger = Math.random() < 0.5;
+
+if(accept === danger){
+suspicion -= 8;
+}else{
+suspicion += 18;
+madness += 10;
+flashEffect();
+}
+
+stop++;
+
+madness += 2; // her durakta az delilik artar
+
+if(stop > 15){
+end();
+return;
+}
+
+if(suspicion >= 100 || madness >= 100){
+death();
+return;
+}
+
+scene();
+}
+
+function darkMode(){
+game.style.display="none";
+dark.style.display="flex";
+darkText.innerText="HER ŞEY KARARDI... AMA SEN HALA OTOBÜSTESİN.";
+}
+
+function flashOn(){
+dark.style.display="none";
+game.style.display="flex";
+
+flash.style.display="block";
+setTimeout(()=>flash.style.display="none",150);
+
+text.innerText="Bir şey seni izliyor...";
+}
+
+function flashEffect(){
+flash.style.display="block";
+setTimeout(()=>flash.style.display="none",120);
+}
+
+function end(){
+
+menu.classList.add("active");
+game.classList.remove("active");
+
+menu.innerHTML=`
+<h1>15 DURAK TAMAMLANDI</h1>
+<p>Otobüsten indin... ama aklın hâlâ içeride.</p>
+<button onclick="location.reload()">TEKRAR</button>
+`;
+}
+
+function death(){
+
+menu.classList.add("active");
+game.classList.remove("active");
+
+menu.innerHTML=`
+<h1>DELİLİK 100%</h1>
+<p>Otobüs artık senin içinde.</p>
+<button onclick="location.reload()">TEKRAR</button>
+`;
+}
+
+</script>
+
+</body>
+</html>
